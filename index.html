@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Lanzillotta.IA</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #0f172a; color: #e2e8f0; height: 100vh; overflow: hidden; }
+  .nav { display: flex; align-items: center; justify-content: space-between; padding: 0 20px; height: 52px; background: #1e293b; border-bottom: 1px solid #334155; }
+  .nav-brand { display: flex; align-items: center; gap: 10px; }
+  .nav-logo { width: 32px; height: 32px; background: linear-gradient(135deg, #2563eb, #7c3aed); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+  .nav-title { font-weight: 700; font-size: 15px; color: #f1f5f9; }
+  .nav-sub { font-size: 11px; color: #64748b; }
+  .nav-tabs { display: flex; gap: 4px; }
+  .tab-btn { padding: 6px 16px; border-radius: 6px; border: none; cursor: pointer; font-size: 13px; font-weight: 500; transition: all 0.15s; }
+  .tab-btn.active { background: #2563eb; color: white; }
+  .tab-btn:not(.active) { background: transparent; color: #94a3b8; }
+  .tab-btn:not(.active):hover { background: #334155; color: #e2e8f0; }
+  .nav-status { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #64748b; }
+  .status-dot { width: 7px; height: 7px; border-radius: 50%; background: #ef4444; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+  .screen { display: none; height: calc(100vh - 52px); }
+  .screen.active { display: flex; }
+
+  /* BOT */
+  .bot-screen { flex-direction: column; align-items: center; background: #0f172a; }
+  .tg-window { width: 100%; max-width: 520px; height: calc(100vh - 52px); display: flex; flex-direction: column; background: #1a2332; }
+  .tg-header { padding: 12px 16px; background: #1e2d3d; border-bottom: 1px solid #243447; display: flex; align-items: center; gap: 10px; }
+  .tg-avatar { width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(135deg, #2563eb, #7c3aed); display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+  .tg-name { font-weight: 600; font-size: 14px; color: #e2e8f0; }
+  .tg-online { font-size: 11px; color: #4ade80; }
+  .tg-messages { flex: 1; overflow-y: auto; padding: 16px 12px; display: flex; flex-direction: column; gap: 8px; }
+  .tg-messages::-webkit-scrollbar { width: 4px; }
+  .tg-messages::-webkit-scrollbar-thumb { background: #334155; border-radius: 2px; }
+  .msg { max-width: 88%; padding: 9px 13px; border-radius: 12px; font-size: 13px; line-height: 1.55; }
+  .msg-bot { background: #1e2d3d; color: #cbd5e1; border-bottom-left-radius: 3px; align-self: flex-start; }
+  .msg-user { background: #2563eb; color: white; border-bottom-right-radius: 3px; align-self: flex-end; }
+  .msg-time { font-size: 10px; opacity: 0.55; margin-top: 4px; text-align: right; }
+  .typing { display: flex; gap: 4px; align-items: center; padding: 10px 14px; background: #1e2d3d; border-radius: 12px; border-bottom-left-radius: 3px; align-self: flex-start; }
+  .typing span { width: 6px; height: 6px; border-radius: 50%; background: #64748b; animation: bounce 1.2s infinite; }
+  .typing span:nth-child(2) { animation-delay: 0.2s; }
+  .typing span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-6px)} }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; padding: 8px 12px; border-top: 1px solid #243447; background: #1a2332; }
+  .chip { padding: 5px 11px; border-radius: 16px; border: 1px solid #334155; background: transparent; color: #94a3b8; font-size: 11.5px; cursor: pointer; transition: all 0.15s; white-space: nowrap; }
+  .chip:hover { border-color: #2563eb; color: #60a5fa; }
+  .chip.red:hover { border-color: #ef4444; color: #f87171; }
+  .chip.orange:hover { border-color: #f97316; color: #fb923c; }
+  .tg-input { display: flex; gap: 8px; padding: 10px 12px; background: #1e2d3d; border-top: 1px solid #243447; }
+  .tg-input input { flex: 1; background: #0f172a; border: 1px solid #334155; border-radius: 20px; padding: 8px 14px; color: #e2e8f0; font-size: 13px; outline: none; }
+  .tg-input input:focus { border-color: #2563eb; }
+  .tg-input input::placeholder { color: #475569; }
+  .send-btn { width: 36px; height: 36px; border-radius: 50%; background: #2563eb; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; }
+  .send-btn:hover { background: #1d4ed8; }
+
+  /* DASHBOARD */
+  .dash-screen { flex-direction: column; background: #0f172a; overflow-y: auto; }
+  .dash-body { padding: 20px; max-width: 1100px; width: 100%; margin: 0 auto; }
+  .dash-title { font-size: 18px; font-weight: 700; color: #f1f5f9; margin-bottom: 4px; }
+  .dash-sub { font-size: 13px; color: #64748b; margin-bottom: 20px; }
+  .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+  .metric-card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 16px; }
+  .metric-label { font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; }
+  .metric-value { font-size: 26px; font-weight: 700; }
+  .metric-sub { font-size: 11px; color: #475569; margin-top: 3px; }
+  .metric-card.blue .metric-value { color: #60a5fa; }
+  .metric-card.green .metric-value { color: #4ade80; }
+  .metric-card.purple .metric-value { color: #a78bfa; }
+  .metric-card.orange .metric-value { color: #fb923c; }
+  .section { background: #1e293b; border: 1px solid #334155; border-radius: 10px; margin-bottom: 16px; overflow: hidden; }
+  .section-header { padding: 14px 16px; border-bottom: 1px solid #334155; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+  .section-title { font-size: 14px; font-weight: 600; color: #f1f5f9; }
+  .search-box { background: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 6px 12px; color: #e2e8f0; font-size: 13px; width: 200px; outline: none; }
+  .search-box:focus { border-color: #2563eb; }
+  .search-box::placeholder { color: #475569; }
+  table { width: 100%; border-collapse: collapse; }
+  th { padding: 10px 14px; text-align: left; font-size: 11px; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid #334155; background: #162032; }
+  td { padding: 10px 14px; font-size: 13px; color: #cbd5e1; border-bottom: 1px solid #1a2536; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #1e2d3d; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; }
+  .badge-green  { background: #14532d33; color: #4ade80; border: 1px solid #16a34a44; }
+  .badge-gray   { background: #33415533; color: #94a3b8; border: 1px solid #47556944; }
+  .badge-blue   { background: #1e3a5f33; color: #60a5fa; border: 1px solid #2563eb44; }
+  .badge-orange { background: #7c2d1233; color: #fb923c; border: 1px solid #ea580c44; }
+  .empty-state { padding: 40px; text-align: center; color: #475569; font-size: 13px; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; padding: 16px; }
+  .form-field label { display: block; font-size: 11px; color: #64748b; margin-bottom: 5px; font-weight: 500; }
+  .form-field input { width: 100%; background: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 8px 12px; color: #e2e8f0; font-size: 13px; outline: none; }
+  .form-field input:focus { border-color: #2563eb; }
+  .form-field input::placeholder { color: #2d3f55; }
+  .form-actions { padding: 0 16px 16px; display: flex; gap: 8px; align-items: center; }
+  .btn-primary { padding: 8px 20px; background: #2563eb; color: white; border: none; border-radius: 6px; font-size: 13px; font-weight: 500; cursor: pointer; }
+  .btn-primary:hover { background: #1d4ed8; }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+  .form-msg { font-size: 12px; color: #4ade80; }
+  .form-msg.error { color: #f87171; }
+  .refresh-btn { padding: 5px 12px; background: #334155; border: none; border-radius: 6px; color: #94a3b8; font-size: 12px; cursor: pointer; }
+  .refresh-btn:hover { background: #475569; color: #e2e8f0; }
+  .tab-filter { display: flex; gap: 4px; }
+  .filter-btn { padding: 4px 12px; border-radius: 5px; border: 1px solid #334155; background: transparent; color: #94a3b8; font-size: 12px; cursor: pointer; }
+  .filter-btn.active { background: #2563eb22; border-color: #2563eb; color: #60a5fa; }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-brand">
+    <div class="nav-logo">⚡</div>
+    <div>
+      <div class="nav-title">Lanzillotta.IA</div>
+      <div class="nav-sub">Gestión de herramientas</div>
+    </div>
+  </div>
+  <div class="nav-tabs">
+    <button class="tab-btn active" onclick="switchTab('bot', this)">🤖 Bot</button>
+    <button class="tab-btn" onclick="switchTab('dash', this)">📊 Dashboard</button>
+  </div>
+  <div class="nav-status">
+    <div class="status-dot" id="status-dot"></div>
+    <span id="status-text">Conectando...</span>
+  </div>
+</nav>
+
+<!-- BOT -->
+<div class="screen bot-screen active" id="screen-bot">
+  <div class="tg-window">
+    <div class="tg-header">
+      <div class="tg-avatar">🤖</div>
+      <div>
+        <div class="tg-name">Lanzillotta Bot</div>
+        <div class="tg-online">en línea</div>
+      </div>
+    </div>
+    <div class="tg-messages" id="messages">
+      <div class="msg msg-bot">
+        ¡Hola! Soy el asistente de <b>Lanzillotta Electricidad</b> 👷‍♂️⚡<br><br>
+        <b>Comandos disponibles:</b><br>
+        • <b>/registrar</b> herramienta | obra | responsable<br>
+        • <b>/devolver</b> herramienta → vuelve al depósito<br>
+        • <b>/cambiar</b> herramienta | obra nueva | responsable<br>
+        • <b>/consultar</b> tu pregunta<br>
+        • <b>/listar</b> ver estado actual
+        <div class="msg-time">ahora</div>
+      </div>
+    </div>
+    <div class="chips">
+      <button class="chip" onclick="sendChip('/listar')">📋 /listar</button>
+      <button class="chip" onclick="sendChip('/registrar ')">➕ /registrar</button>
+      <button class="chip red" onclick="sendChip('/devolver ')">📦 /devolver</button>
+      <button class="chip orange" onclick="sendChip('/cambiar ')">🔄 /cambiar</button>
+      <button class="chip" onclick="sendChip('/consultar ')">🔍 /consultar</button>
+    </div>
+    <div class="tg-input">
+      <input id="msg-input" type="text" placeholder="Escribí un comando..." onkeydown="if(event.key==='Enter') sendMessage()" />
+      <button class="send-btn" onclick="sendMessage()">➤</button>
+    </div>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div class="screen dash-screen" id="screen-dash">
+  <div class="dash-body">
+    <div class="dash-title">Panel de Control</div>
+    <div class="dash-sub">Estado actual de herramientas — Google Sheets en tiempo real</div>
+
+    <div class="metrics">
+      <div class="metric-card blue">
+        <div class="metric-label">Total herramientas</div>
+        <div class="metric-value" id="m-total">—</div>
+        <div class="metric-sub">registradas</div>
+      </div>
+      <div class="metric-card green">
+        <div class="metric-label">En obra</div>
+        <div class="metric-value" id="m-activas">—</div>
+        <div class="metric-sub">activas</div>
+      </div>
+      <div class="metric-card gray" style="background:#1e293b;border:1px solid #334155;border-radius:10px;padding:16px;">
+        <div class="metric-label">En depósito</div>
+        <div class="metric-value" style="font-size:26px;font-weight:700;color:#94a3b8;" id="m-deposito">—</div>
+        <div class="metric-sub">disponibles</div>
+      </div>
+      <div class="metric-card purple">
+        <div class="metric-label">Obras activas</div>
+        <div class="metric-value" id="m-obras">—</div>
+        <div class="metric-sub">sitios con herramientas</div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-header">
+        <span class="section-title">📋 Estado Actual de Herramientas</span>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <div class="tab-filter">
+            <button class="filter-btn active" onclick="setFiltro('todos', this)">Todos</button>
+            <button class="filter-btn" onclick="setFiltro('activo', this)">En obra</button>
+            <button class="filter-btn" onclick="setFiltro('inactivo', this)">En depósito</button>
+          </div>
+          <input class="search-box" id="search" type="text" placeholder="Buscar..." oninput="renderTabla()" />
+          <button class="refresh-btn" onclick="loadDashboard()">↻ Actualizar</button>
+        </div>
+      </div>
+      <div id="table-container"><div class="empty-state">Cargando datos...</div></div>
+    </div>
+
+    <div class="section">
+      <div class="section-header">
+        <span class="section-title">➕ Registrar Herramienta</span>
+      </div>
+      <div class="form-grid">
+        <div class="form-field"><label>HERRAMIENTA</label><input id="f-herramienta" type="text" placeholder="Ej: Taladro Bosch" /></div>
+        <div class="form-field"><label>OBRA</label><input id="f-obra" type="text" placeholder="Ej: Edificio Palermo" /></div>
+        <div class="form-field"><label>RESPONSABLE</label><input id="f-responsable" type="text" placeholder="Ej: Juan García" /></div>
+      </div>
+      <div class="form-actions">
+        <button class="btn-primary" id="btn-registrar" onclick="registrarDesdeForm()">Registrar</button>
+        <span class="form-msg" id="form-msg"></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = 'http://localhost:3001';
+let allRows = [];
+let filtroActual = 'todos';
+let isTyping = false;
+
+async function checkConnection() {
+  try {
+    const r = await fetch(`${API}/api/herramientas`);
+    if (r.ok) {
+      document.getElementById('status-text').textContent = 'Backend conectado';
+      document.getElementById('status-dot').style.background = '#22c55e';
+      return true;
+    }
+  } catch {}
+  document.getElementById('status-text').textContent = 'Sin conexión';
+  document.getElementById('status-dot').style.background = '#ef4444';
+  return false;
+}
+
+function switchTab(tab, btn) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('screen-' + tab).classList.add('active');
+  btn.classList.add('active');
+  if (tab === 'dash') loadDashboard();
+}
+
+function getTime() {
+  return new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+}
+
+function addMessage(text, type) {
+  const box = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = `msg msg-${type}`;
+  div.innerHTML = text + `<div class="msg-time">${getTime()}</div>`;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+function showTyping() {
+  const box = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.id = 'typing-indicator';
+  div.className = 'typing';
+  div.innerHTML = '<span></span><span></span><span></span>';
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+function removeTyping() {
+  const t = document.getElementById('typing-indicator');
+  if (t) t.remove();
+}
+
+function sendChip(text) {
+  document.getElementById('msg-input').value = text;
+  document.getElementById('msg-input').focus();
+}
+
+async function sendMessage() {
+  const input = document.getElementById('msg-input');
+  const text = input.value.trim();
+  if (!text || isTyping) return;
+  input.value = '';
+  addMessage(text, 'user');
+  isTyping = true;
+  showTyping();
+
+  try {
+    let respuesta = '';
+
+    if (text.startsWith('/registrar')) {
+      const parts = text.replace('/registrar', '').split('|').map(s => s.trim());
+      if (parts.length === 3 && parts[0] && parts[1] && parts[2]) {
+        const r = await fetch(`${API}/api/registrar`, {
+          method: 'POST', headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({ herramienta: parts[0], obra: parts[1], responsable: parts[2] })
+        });
+        const d = await r.json();
+        respuesta = d.mensaje || d.error;
+      } else {
+        removeTyping(); isTyping = false;
+        addMessage('Formato: <b>/registrar herramienta | obra | responsable</b><br>Ejemplo: /registrar Taladro Bosch | Edificio Palermo | Juan García', 'bot');
+        return;
+      }
+
+    } else if (text.startsWith('/devolver')) {
+      const herramienta = text.replace('/devolver', '').trim();
+      if (!herramienta) {
+        removeTyping(); isTyping = false;
+        addMessage('Formato: <b>/devolver nombre de la herramienta</b><br>Ejemplo: /devolver Amoladora', 'bot');
+        return;
+      }
+      const r = await fetch(`${API}/api/devolver`, {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ herramienta })
+      });
+      const d = await r.json();
+      respuesta = d.mensaje || d.error;
+
+    } else if (text.startsWith('/cambiar')) {
+      const parts = text.replace('/cambiar', '').split('|').map(s => s.trim());
+      if (parts.length >= 2 && parts[0] && parts[1]) {
+        const r = await fetch(`${API}/api/cambiar`, {
+          method: 'POST', headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({ herramienta: parts[0], obra_nueva: parts[1], responsable: parts[2] || '' })
+        });
+        const d = await r.json();
+        respuesta = d.mensaje || d.error;
+      } else {
+        removeTyping(); isTyping = false;
+        addMessage('Formato: <b>/cambiar herramienta | obra nueva | responsable</b><br>Ejemplo: /cambiar Amoladora | Obra Belgrano | Pedro Ruiz', 'bot');
+        return;
+      }
+
+    } else if (text.startsWith('/consultar')) {
+      const query = text.replace('/consultar', '').trim() || '¿Qué herramientas hay registradas?';
+      const r = await fetch(`${API}/api/consultar`, {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ query })
+      });
+      const d = await r.json();
+      respuesta = d.respuesta || d.error;
+
+    } else if (text.startsWith('/listar')) {
+      const r = await fetch(`${API}/api/herramientas`);
+      const data = await r.json();
+      if (!data || data.length === 0) {
+        respuesta = '📋 No hay herramientas registradas todavía.\n\nUsá <b>/registrar</b> para agregar la primera.';
+      } else {
+        const activas = data.filter(r => r.Estado === 'Activo');
+        const inactivas = data.filter(r => r.Estado !== 'Activo');
+        let txt = `📋 <b>Herramientas (${data.length} total)</b><br><br>`;
+        if (activas.length > 0) {
+          txt += `🟢 <b>En obra (${activas.length}):</b><br>`;
+          txt += activas.map(r => `• <b>${r.Herramienta}</b> → ${r.Obra} (${r.Responsable})`).join('<br>') + '<br><br>';
+        }
+        if (inactivas.length > 0) {
+          txt += `📦 <b>En depósito (${inactivas.length}):</b><br>`;
+          txt += inactivas.map(r => `• <b>${r.Herramienta}</b>`).join('<br>');
+        }
+        respuesta = txt;
+      }
+
+    } else {
+      const r = await fetch(`${API}/api/chat`, {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ mensaje: text })
+      });
+      const d = await r.json();
+      respuesta = d.respuesta || d.error;
+    }
+
+    removeTyping(); isTyping = false;
+    addMessage(respuesta.replace(/\n/g, '<br>').replace(/\*/g, ''), 'bot');
+  } catch {
+    removeTyping(); isTyping = false;
+    addMessage('❌ No pude conectarme al servidor.<br>Verificá que el backend esté corriendo con <b>npm run dev</b>.', 'bot');
+  }
+}
+
+// DASHBOARD
+async function loadDashboard() {
+  document.getElementById('table-container').innerHTML = '<div class="empty-state">Cargando...</div>';
+  try {
+    const r = await fetch(`${API}/api/herramientas`);
+    const data = await r.json();
+    allRows = data;
+    updateMetrics(data);
+    renderTabla();
+  } catch {
+    document.getElementById('table-container').innerHTML = '<div class="empty-state">❌ No se pudo conectar al backend.</div>';
+  }
+}
+
+function updateMetrics(data) {
+  const activas = data.filter(r => r.Estado === 'Activo');
+  const inactivas = data.filter(r => r.Estado !== 'Activo');
+  const obras = new Set(activas.map(r => r.Obra).filter(Boolean));
+  document.getElementById('m-total').textContent = data.length;
+  document.getElementById('m-activas').textContent = activas.length;
+  document.getElementById('m-deposito').textContent = inactivas.length;
+  document.getElementById('m-obras').textContent = obras.size;
+}
+
+function setFiltro(filtro, btn) {
+  filtroActual = filtro;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderTabla();
+}
+
+function renderTabla() {
+  const q = document.getElementById('search').value.toLowerCase();
+  let data = allRows;
+  if (filtroActual === 'activo') data = data.filter(r => r.Estado === 'Activo');
+  if (filtroActual === 'inactivo') data = data.filter(r => r.Estado !== 'Activo');
+  if (q) data = data.filter(r => Object.values(r).some(v => String(v).toLowerCase().includes(q)));
+
+  if (!data || data.length === 0) {
+    document.getElementById('table-container').innerHTML = '<div class="empty-state">No hay herramientas para mostrar.</div>';
+    return;
+  }
+
+  let html = `<table><thead><tr>
+    <th>Herramienta</th><th>Ubicación</th><th>Responsable</th><th>Último movimiento</th><th>Estado</th>
+  </tr></thead><tbody>`;
+
+  data.forEach(row => {
+    const estado = row.Estado || 'Activo';
+    const esActivo = estado === 'Activo';
+    const accion = row['Acción'] || 'Asignación';
+    let badgeAccion = 'badge-blue';
+    if (accion === 'Devolución') badgeAccion = 'badge-gray';
+    if (accion === 'Traslado') badgeAccion = 'badge-orange';
+
+    html += `<tr>
+      <td><b>${row.Herramienta||'—'}</b></td>
+      <td>${row.Obra||'—'}</td>
+      <td>${row.Responsable||'—'}</td>
+      <td><span class="badge ${badgeAccion}">${accion}</span> <span style="font-size:11px;color:#475569;">${row.Fecha||''}</span></td>
+      <td><span class="badge ${esActivo ? 'badge-green' : 'badge-gray'}">${estado}</span></td>
+    </tr>`;
+  });
+  html += '</tbody></table>';
+  document.getElementById('table-container').innerHTML = html;
+}
+
+async function registrarDesdeForm() {
+  const h = document.getElementById('f-herramienta').value.trim();
+  const o = document.getElementById('f-obra').value.trim();
+  const r = document.getElementById('f-responsable').value.trim();
+  const msg = document.getElementById('form-msg');
+  if (!h || !o || !r) { msg.textContent = 'Completá todos los campos'; msg.className = 'form-msg error'; return; }
+  const btn = document.getElementById('btn-registrar');
+  btn.disabled = true;
+  msg.textContent = 'Registrando...'; msg.className = 'form-msg';
+  try {
+    const res = await fetch(`${API}/api/registrar`, {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ herramienta: h, obra: o, responsable: r })
+    });
+    const data = await res.json();
+    if (res.ok) {
+      msg.textContent = '✓ Registrado correctamente';
+      document.getElementById('f-herramienta').value = '';
+      document.getElementById('f-obra').value = '';
+      document.getElementById('f-responsable').value = '';
+      setTimeout(() => loadDashboard(), 600);
+    } else {
+      msg.textContent = data.error || 'Error'; msg.className = 'form-msg error';
+    }
+  } catch {
+    msg.textContent = '❌ Sin conexión al backend'; msg.className = 'form-msg error';
+  }
+  btn.disabled = false;
+}
+
+checkConnection();
+</script>
+</body>
+</html>
